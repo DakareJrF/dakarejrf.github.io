@@ -2,143 +2,33 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<title>Ebb and Flow</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dakarejrf generative art</title>
 <style>
-  html,body{margin:0;height:100%;overflow:hidden;background:#06131f}
-  canvas{display:block}
+  body{margin:0;min-height:100vh;display:grid;place-items:center;
+       background:#0b1420;color:#eaf2fa;
+       font:16px/1.6 system-ui,sans-serif}
+  main{max-width:640px;padding:40px 24px}
+  h1{font-size:1.4rem;font-weight:600;letter-spacing:.02em}
+  a{display:block;padding:16px 20px;margin:12px 0;color:#eaf2fa;
+    text-decoration:none;border:1px solid rgba(255,255,255,.18);
+    border-radius:12px;background:rgba(255,255,255,.04);
+    transition:background .2s, transform .2s}
+  a:hover{background:rgba(120,160,255,.15);transform:translateY(-2px)}
+  a small{display:block;color:#9fb4c8}
 </style>
-<base target="_blank">
 </head>
 <body>
-<canvas id="c"></canvas>
-<script>
-const cv = document.getElementById('c'), ctx = cv.getContext('2d');
-let W, H, DPR = Math.min(devicePixelRatio || 1, 2);
-let dots = [];
-const CELL = 7;                
-const rnd = (a,b)=>a+Math.random()*(b-a);
-
-function build(){
-  W = innerWidth; H = innerHeight;
-  cv.width = W*DPR; cv.height = H*DPR;
-  cv.style.width = W+'px'; cv.style.height = H+'px';
-  ctx.setTransform(DPR,0,0,DPR,0,0);
-  dots = [];
-  const horizon = H*0.30;       
-  for(let y=0; y<H; y+=CELL){
-    for(let x=0; x<W; x+=CELL){
-      const jx = x + rnd(-2.4,2.4), jy = y + rnd(-2.4,2.4);
-      const depth = (y - horizon) / (H - horizon);   
-      if (depth < 0) continue;
-      dots.push({
-        x:jx, y:jy, depth,
-        ph: rnd(0, Math.PI*2),      
-        ph2: rnd(0, Math.PI*2),
-        sp: rnd(0.5, 1.4),          
-        r: rnd(1.1, 2.6) * (0.7 + depth*0.9), 
-        hueJ: rnd(-14, 14)
-      });
-    }
-  }
-}
-addEventListener('resize', build); build();
-
-const SUN = { x: 0.5, y: 0.28 };  
-
-function wave(x, y, t){
-  return Math.sin(x*0.012 + t*0.9 + y*0.004)
-       + Math.sin(x*0.021 - t*1.3 + y*0.009)*0.6
-       + Math.sin(y*0.03  + t*0.7)*0.4;
-}
-
-function frame(t){
-  t *= 0.001;
-  const sky = ctx.createLinearGradient(0,0,0,H*0.32);
-  sky.addColorStop(0,'#fbeed4');
-  sky.addColorStop(1,'#ffe4b0');
-  ctx.fillStyle = sky; ctx.fillRect(0,0,W,H*0.32);
-
-  for(let y=0; y<H*0.32; y+=3){
-    const p = y/(H*0.32);                      
-    const drift = Math.sin(p*7 - t*0.45) + 0.6*Math.sin(p*15 + t*0.28);
-    const pink  = Math.max(0,  drift) * (0.55 - p*0.15);
-    const purp  = Math.max(0, -drift) * (0.50 - p*0.10);
-    const xs = Math.sin(y*0.02 + t*0.2)*0.5 + 0.5;
-    if(pink > 0.02){
-      ctx.fillStyle = `rgba(255,110,185,${(pink*0.34).toFixed(3)})`;
-      ctx.fillRect(0, y, W, 3);
-    }
-    if(purp > 0.02){
-      ctx.fillStyle = `rgba(148,85,255,${(purp*0.30).toFixed(3)})`;
-      ctx.fillRect(0, y, W, 3);
-    }
-    if(xs > 0.75){ 
-      ctx.fillStyle = `rgba(255,200,235,${((xs-0.75)*0.5).toFixed(3)})`;
-      ctx.fillRect(0, y, W, 3);
-    }
-  }
-
-  for(let i=0;i<120;i++){
-    const sx2 = (i*97.3)%W, sy2 = ((i*57.7)%(H*0.30));
-    const tw = Math.pow(0.5+0.5*Math.sin(t*1.6 + i*2.1), 8);
-    ctx.fillStyle = `rgba(255,225,245,${(tw*0.5).toFixed(3)})`;
-    ctx.beginPath(); ctx.arc(sx2, sy2, 1.2+tw*1.5, 0, 7); ctx.fill();
-  }
-
-  const sx = W*SUN.x, sy = H*SUN.y, sr = Math.min(W,H)*0.11;
-  ctx.fillStyle = '#fffbe8';
-  for(let i=0;i<260;i++){
-    const a = Math.random()*Math.PI*2, rr = Math.sqrt(Math.random())*sr;
-    ctx.globalAlpha = 1 - rr/sr*0.75;
-    ctx.beginPath();
-    ctx.arc(sx+Math.cos(a)*rr, sy+Math.sin(a)*rr, rnd(1,3), 0, 7);
-    ctx.fill();
-  }
-  ctx.globalAlpha = 1;
-
-  const sea = ctx.createLinearGradient(0,H*0.30,0,H);
-  sea.addColorStop(0,'#2e6f8e');
-  sea.addColorStop(0.45,'#14506e');
-  sea.addColorStop(1,'#082c42');
-  ctx.fillStyle = sea; ctx.fillRect(0,H*0.30,W,H);
-
-  const colW = 0.16;  
-  for(const d of dots){
-    const w = wave(d.x, d.y, t) * (0.5 + d.depth); 
-    const center = sx + w*22*d.depth;             
-    const dist = Math.abs(d.x - center);
-    const glare = Math.max(0, 1 - dist/(W*colW*(0.35+d.depth))) ; 
-    const sparkle = 0.5 + 0.5*Math.sin(t*2.2*d.sp + d.ph + w*1.7);
-    let v = glare*(0.35 + 0.65*sparkle);           
-
-    let r, g, b;
-    const base = 1 - d.depth*0.55;
-    if (v > 0.72){          
-      r = 255; g = 252 - d.hueJ; b = 225;
-    } else if (v > 0.42){   
-      r = 255*v + 60*(1-v); g = 235*v + 150*(1-v); b = 170*v + 160*(1-v);
-    } else {               
-      const s = Math.pow(Math.max(0,Math.sin(t*1.8*d.sp + d.ph2)), 12);
-      r = 25 + 230*s; g = 90 + 150*s; b = 130 + 120*s;
-      v = Math.max(v, s);
-    }
-    ctx.fillStyle = `rgb(${r|0},${g|0},${b|0})`;
-    ctx.globalAlpha = Math.min(1, 0.25 + v*0.95);
-    const j = (v>0.8)? (v-0.8)*6 : 0;  
-    ctx.beginPath();
-    ctx.arc(d.x + rnd(-j,j), d.y + rnd(-j,j), d.r*(0.8+v*0.5), 0, 7);
-    ctx.fill();
-  }
-  ctx.globalAlpha = 1;
-
-  const vg = ctx.createRadialGradient(W/2,H*0.45,H*0.2, W/2,H*0.45,H*0.95);
-  vg.addColorStop(0,'rgba(255,244,200,0.10)');
-  vg.addColorStop(1,'rgba(10,25,45,0.28)');
-  ctx.fillStyle = vg; ctx.fillRect(0,0,W,H);
-
-  requestAnimationFrame(frame);
-}
-requestAnimationFrame(frame);
-</script>
+<main>
+  <h1>generative art</h1>
+  <a href="pond.html">
+    pond
+    <small>интерактивный пруд · мышь</small>
+  </a>
+  <a href="midi.html">
+    midi
+    <small>блики на воде, закат</small>
+  </a>
+</main>
 </body>
 </html>
