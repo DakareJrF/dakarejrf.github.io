@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1420">
+  <title>kuunal</title>
+
+  <script type="module"
+    src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.1.0/model-viewer.min.js">
+  </script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1420;
+      --fg: #eaf2fa;
+      --muted: #9fb4c8;
+      --line: rgba(255,255,255,.18);
+      --hover: rgba(120,160,255,.15);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--fg);
+      font: 16px/1.6 system-ui, sans-serif;
+    }
+
+    header {
+      width: min(1100px, calc(100% - 40px));
+      margin: 0 auto;
+      padding: 24px 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 600;
+      letter-spacing: .02em;
+    }
+
+    a, button {
+      color: var(--fg);
+      font: inherit;
+    }
+
+    .back {
+      color: var(--muted);
+      text-decoration: none;
+      border-bottom: 1px solid transparent;
+    }
+
+    .back:hover { color: var(--fg); border-color: var(--line); }
+
+    main {
+      width: min(1100px, calc(100% - 40px));
+      margin: 0 auto;
+      padding-bottom: 28px;
+    }
+
+    .viewer-wrap {
+      position: relative;
+      height: min(76vh, 780px);
+      min-height: 420px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background:
+        radial-gradient(ellipse at 50% 42%, rgba(120,160,255,.07), transparent 58%),
+        #0b1420;
+    }
+
+    model-viewer {
+      display: block;
+      width: 100%;
+      height: 100%;
+      --poster-color: transparent;
+      background-color: transparent;
+      outline: none;
+    }
+
+    .loading {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      pointer-events: none;
+      transition: opacity .25s ease;
+    }
+
+    model-viewer:not([loaded]) + .loading { opacity: 1; }
+    model-viewer[loaded] + .loading { opacity: 0; }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 0;
+      color: var(--muted);
+      font-size: .9rem;
+    }
+
+    .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    button {
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 0;
+      background: rgba(255,255,255,.04);
+      cursor: pointer;
+      transition: background .2s, border-color .2s;
+    }
+
+    button:hover {
+      background: var(--hover);
+      border-color: rgba(255,255,255,.35);
+    }
+
+    button:focus-visible, a:focus-visible {
+      outline: 2px solid #9bbcff;
+      outline-offset: 3px;
+    }
+
+    .hint { margin: 0; }
+
+    @media (max-width: 600px) {
+      header, main { width: calc(100% - 24px); }
+      .viewer-wrap { min-height: 360px; height: 68vh; }
+      .controls { align-items: flex-start; flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>kuunal</h1>
+    <a class="back" href="index.html">← назад</a>
+  </header>
+
+  <main>
+    <section class="viewer-wrap" aria-label="с днём рождения, кууналь!">
+      <model-viewer
+        id="character"
+        src="models/kunal.glb"
+        camera-controls
+        touch-action="pan-y"
+        interaction-prompt="auto"
+        auto-rotate
+        rotation-per-second="18deg"
+        shadow-intensity="0"
+        environment-image="neutral"
+        exposure="1"
+        tone-mapping="neutral"
+        camera-orbit="0deg 75deg auto"
+        field-of-view="30deg"
+        loading="eager">
+      </model-viewer>
+      <div class="loading" aria-hidden="true">загрузка модели…</div>
+    </section>
+
+    <div class="controls">
+      <div class="buttons">
+        <button id="toggle-rotation" type="button">остановить вращение</button>
+        <button id="reset-camera" type="button">сброс</button>
+        <button id="fullscreen" type="button">полный экран</button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const viewer = document.querySelector('#character');
+    const rotationButton = document.querySelector('#toggle-rotation');
+
+    rotationButton.addEventListener('click', () => {
+      viewer.autoRotate = !viewer.autoRotate;
+      rotationButton.textContent = viewer.autoRotate
+        ? 'pause rotation'
+        : 'resume rotation';
+    });
+
+    document.querySelector('#reset-camera').addEventListener('click', () => {
+      viewer.cameraOrbit = '0deg 75deg auto';
+      viewer.cameraTarget = 'auto auto auto';
+      viewer.fieldOfView = '30deg';
+    });
+
+    document.querySelector('#fullscreen').addEventListener('click', async () => {
+      const container = document.querySelector('.viewer-wrap');
+      try {
+        if (!document.fullscreenElement) {
+          await container.requestFullscreen();
+        } else {
+          await document.exitFullscreen();
+        }
+      } catch (error) {
+        console.warn('Fullscreen is not available:', error);
+      }
+    });
+  </script>
+</body>
+</html>
