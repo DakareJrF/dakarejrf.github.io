@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b1420">
-  <title>kuunal</title>
+  <title>happy birthday, kuunal!</title>
 
   <script type="module"
     src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.1.0/model-viewer.min.js">
@@ -47,17 +47,13 @@
       letter-spacing: .02em;
     }
 
-    a, button {
-      color: var(--fg);
-      font: inherit;
-    }
+    a, button { color: var(--fg); font: inherit; }
 
     .back {
       color: var(--muted);
       text-decoration: none;
       border-bottom: 1px solid transparent;
     }
-
     .back:hover { color: var(--fg); border-color: var(--line); }
 
     main {
@@ -95,9 +91,7 @@
       pointer-events: none;
       transition: opacity .25s ease;
     }
-
-    model-viewer:not([loaded]) + .loading { opacity: 1; }
-    model-viewer[loaded] + .loading { opacity: 0; }
+    .loading[hidden] { display: none; }
 
     .controls {
       display: flex;
@@ -120,7 +114,6 @@
       cursor: pointer;
       transition: background .2s, border-color .2s;
     }
-
     button:hover {
       background: var(--hover);
       border-color: rgba(255,255,255,.35);
@@ -133,6 +126,25 @@
 
     .hint { margin: 0; }
 
+    .birthday-audio {
+      margin-top: 18px;
+      padding: 16px 18px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.025);
+    }
+
+    .birthday-audio h2 {
+      margin: 0 0 8px;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    audio {
+      display: block;
+      width: min(100%, 420px);
+      height: 40px;
+    }
+
     @media (max-width: 600px) {
       header, main { width: calc(100% - 24px); }
       .viewer-wrap { min-height: 360px; height: 68vh; }
@@ -142,19 +154,21 @@
 </head>
 <body>
   <header>
-    <h1>kuunal</h1>
+    <h1>с днём рождения, кууналь!</h1>
     <a class="back" href="index.html">← назад</a>
   </header>
 
   <main>
-    <section class="viewer-wrap" aria-label="с днём рождения, кууналь!">
+    <section class="viewer-wrap" aria-label="Interactive 3D model viewer">
       <model-viewer
         id="character"
         src="models/kunal.glb"
+        alt="Interactive 3D character model"
         camera-controls
         touch-action="pan-y"
         interaction-prompt="auto"
         auto-rotate
+        auto-rotate-delay="0"
         rotation-per-second="18deg"
         shadow-intensity="0"
         environment-image="neutral"
@@ -164,46 +178,70 @@
         field-of-view="30deg"
         loading="eager">
       </model-viewer>
-      <div class="loading" aria-hidden="true">загрузка модели…</div>
+      <div class="loading" id="loading" role="status">загружаем модель…</div>
     </section>
 
     <div class="controls">
       <div class="buttons">
-        <button id="toggle-rotation" type="button">остановить вращение</button>
+        <button id="toggle-rotation" type="button" aria-pressed="true">приостановить вращение</button>
         <button id="reset-camera" type="button">сброс</button>
         <button id="fullscreen" type="button">полный экран</button>
       </div>
     </div>
+
+    <section class="birthday-audio" aria-label="Birthday music">
+      <h2>🎂🎵</h2>
+      <audio controls preload="none">
+        <source src="https://www.myinstants.com/media/sounds/hb128.mp3" type="audio/mpeg">
+      </audio>
+    </section>
   </main>
 
   <script>
     const viewer = document.querySelector('#character');
+    const loading = document.querySelector('#loading');
     const rotationButton = document.querySelector('#toggle-rotation');
 
-    rotationButton.addEventListener('click', () => {
-      viewer.autoRotate = !viewer.autoRotate;
-      rotationButton.textContent = viewer.autoRotate
-        ? 'pause rotation'
-        : 'resume rotation';
+    viewer.addEventListener('load', () => {
+      loading.hidden = true;
     });
 
-    document.querySelector('#reset-camera').addEventListener('click', () => {
-      viewer.cameraOrbit = '0deg 75deg auto';
-      viewer.cameraTarget = 'auto auto auto';
-      viewer.fieldOfView = '30deg';
+    viewer.addEventListener('error', () => {
+      loading.textContent = 'не получилось загрузить модель :(';
     });
 
-    document.querySelector('#fullscreen').addEventListener('click', async () => {
-      const container = document.querySelector('.viewer-wrap');
-      try {
-        if (!document.fullscreenElement) {
-          await container.requestFullscreen();
-        } else {
-          await document.exitFullscreen();
+    customElements.whenDefined('model-viewer').then(() => {
+      const setRotation = (enabled) => {
+        viewer.autoRotate = enabled;
+        rotationButton.textContent = enabled ? 'приостановить вращение' : 'возобновить вращение';
+        rotationButton.setAttribute('aria-pressed', String(enabled));
+      };
+
+      setRotation(true);
+
+      rotationButton.addEventListener('click', () => {
+        setRotation(!viewer.autoRotate);
+      });
+
+      document.querySelector('#reset-camera').addEventListener('click', () => {
+        viewer.cameraOrbit = '0deg 75deg auto';
+        viewer.cameraTarget = 'auto auto auto';
+        viewer.fieldOfView = '30deg';
+        viewer.resetTurntableRotation();
+      });
+
+      document.querySelector('#fullscreen').addEventListener('click', async () => {
+        const container = document.querySelector('.viewer-wrap');
+        try {
+          if (!document.fullscreenElement) {
+            await container.requestFullscreen();
+          } else {
+            await document.exitFullscreen();
+          }
+        } catch (error) {
+          console.warn('Fullscreen is not available:', error);
         }
-      } catch (error) {
-        console.warn('Fullscreen is not available:', error);
-      }
+      });
     });
   </script>
 </body>
